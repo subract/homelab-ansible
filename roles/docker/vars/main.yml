@@ -3,3 +3,7 @@
 docker_install_compose: true
 # Users to be added to docker group by geerlingguy.docker
 docker_users: ["{{ user }}"]
+
+# Per-file mode overrides for app-config deployment, keyed by the path
+# relative to the app-config root. Anything not listed gets 0640 root:docker.
+docker_config_file_modes: {}

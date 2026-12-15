@@ -76,6 +76,32 @@
         group: docker
       when: docker_env_file.stat.exists
 
+# App configs live in files|templates/<host>/app-config/<app-name>/ and are
+# deployed 1:1 into {{ app_root }}/<app-name>/. Templated and static trees are
+# walked separately. Per-file mode overrides go in docker_config_file_modes
+# (vars/main.yml).
+- name: Copy templated app configs
+  tags: docker, compose, app-config
+  template:
+    src: "{{ item.src }}"
+    dest: "{{ app_root }}/{{ item.path }}"
+    mode: "{{ docker_config_file_modes[item.path] | default('0640') }}"
+    owner: root
+    group: docker
+  with_community.general.filetree: "{{ playbook_dir }}/templates/{{ inventory_hostname }}/app-config"
+  when: item.state == 'file'
+
+- name: Copy static app configs
+  tags: docker, compose, app-config
+  copy:
+    src: "{{ item.src }}"
+    dest: "{{ app_root }}/{{ item.path }}"
+    mode: "{{ docker_config_file_modes[item.path] | default('0640') }}"
+    owner: root
+    group: docker
+  with_community.general.filetree: "{{ playbook_dir }}/files/{{ inventory_hostname }}/app-config"
+  when: item.state == 'file'
+
 - name: Check for compose .env
   tags: docker, compose, env
   delegate_to: localhost
