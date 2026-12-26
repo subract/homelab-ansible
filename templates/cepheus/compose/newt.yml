@@ -25,7 +25,10 @@ services:
         # conflicts.
         ipv4_address: 172.18.3.1
       internet:
+      docker-socket:
 
     env_file: newt.env
     environment:
       PANGOLIN_ENDPOINT: https://services.{{ primary_domain }}
+      # Container discovery via the docker-socket-proxy from traefik.yml
+      DOCKER_SOCKET: tcp://docker-socket-proxy:2375
