@@ -37,8 +37,11 @@ services:
       - 51820:51820/udp
       - "{{ public_ip }}:443:443"
       - "{{ public_ip }}:80:80"
+      # SMTP
+      - "{{ public_ip }}:25:25"
       # Minecraft
       - "{{ public_ip }}:25569:25569"
+      - "{{ public_ip }}:25570:25570"
       # Factorio
       - "{{ public_ip }}:34197:34197/udp"
       - "{{ public_ip }}:27015:27015/tcp"
