@@ -80,6 +80,8 @@
         tailscale_args: --advertise-tags=tag:server
     - apprise
     - dots
+    - copyparty
+    - samba
 
 - name: Docker roles
   hosts: docker
