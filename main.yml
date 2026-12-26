@@ -157,6 +157,18 @@
   roles:
     - dots
 
+- name: hermes
+  hosts: hermes
+  become: true
+  gather_facts: false
+  ignore_unreachable: true
+  roles:
+    - dots
+    - role: artis3n.tailscale.machine
+      tags: tailscale
+      vars:
+        tailscale_args: --advertise-tags=tag:server
+
 - name: pub-core-router
   hosts: pub-core-router
   become: true

@@ -8,6 +8,7 @@ all:
     the-pub:
     pub-core-router:
     pm-bridge:
+    hermes:
   children:
     docker:
       hosts:
