@@ -1,0 +1,17 @@
+---
+# Default configuration. Hosts can override individual keys by defining a
+# `copyparty_settings` dict in host_vars; it is merged with these defaults in
+# tasks/main.yml (a host-level dict would otherwise replace this entirely).
+copyparty_defaults:
+  # https://github.com/9001/copyparty/releases
+  version: "1.20.29"
+  sfx_sha256: "2adc153759cd50f83e0a5ffb4d027122271aa2a52bc0e930a339821fd1cd17d2"
+  user: copyparty
+  group: copyparty
+  home: /var/lib/copyparty
+  data_dir: /var/lib/copyparty/srv
+  port: 3923
+  # Optional username: password dict (vault the passwords).
+  # Accounts get full (A) access to the / volume.
+  # accounts:
+  #   aven: hunter2

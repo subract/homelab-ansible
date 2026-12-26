@@ -1,0 +1,24 @@
+# https://github.com/9001/copyparty (see docs/example.conf for inspiration)
+# note: comments must have two spaces before the # sign
+
+[global]
+  p: {{ copyparty_conf.port }}
+  e2dsa  # scan and index all files in all volumes on startup
+  e2ts  # index audio metadata with mutagen
+  no-robots  # tell search engines not to index
+  theme: 2
+
+{% if copyparty_conf.accounts is defined %}
+[accounts]
+{% for name, password in copyparty_conf.accounts.items() %}
+  {{ name }}: {{ password }}
+{% endfor %}
+
+{% endif %}
+[/]
+  {{ copyparty_conf.data_dir }}
+  accs:
+    r: *  # everyone can read (browse/download)
+{% if copyparty.accounts is defined %}
+    A: {{ copyparty.accounts.keys() | join(', ') }}  # accounts get full access
+{% endif %}

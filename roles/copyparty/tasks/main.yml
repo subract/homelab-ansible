@@ -1,0 +1,105 @@
+---
+- name: Merge copyparty config with role defaults
+  tags: config, copyparty
+  set_fact:
+    copyparty_conf: "{{ copyparty_defaults | combine(copyparty_settings | default({}), recursive=True) }}"
+
+- name: Install copyparty dependencies
+  tags: pkg, copyparty
+  package:
+    name:
+      - python3-pil # image thumbnails
+      - python3-mutagen # audio metadata indexing
+      - python3-pip # to install pillow-heif
+      - ffmpeg # video/audio thumbnails and transcoding
+      - acl # for ansible.posix.acl
+    state: present
+
+- name: Install HEIC/HEIF thumbnail support
+  tags: pkg, copyparty
+  ansible.builtin.pip:
+    name:
+      - pillow-heif
+    break_system_packages: true
+
+- name: Create copyparty group
+  tags: config, copyparty
+  group:
+    name: "{{ copyparty_conf.group }}"
+    system: true
+
+- name: Create copyparty user
+  tags: config, copyparty
+  user:
+    name: "{{ copyparty_conf.user }}"
+    group: "{{ copyparty_conf.group }}"
+    system: true
+    shell: /usr/sbin/nologin
+    home: "{{ copyparty_conf.home }}"
+    create_home: true
+
+- name: Create data directory
+  tags: config, copyparty
+  file:
+    path: "{{ copyparty_conf.data_dir }}"
+    state: directory
+    mode: "0600"
+
+- name: Grant copyparty access to data directory
+  tags: config, copyparty, acl
+  ansible.posix.acl:
+    path: "{{ copyparty_conf.data_dir }}"
+    entity: "{{ copyparty_conf.user }}"
+    etype: user
+    permissions: rwX
+    recurse: true
+    state: present
+
+- name: Grant copyparty access to future files in data directory
+  tags: config, copyparty, acl
+  ansible.posix.acl:
+    path: "{{ copyparty_conf.data_dir }}"
+    entity: "{{ copyparty_conf.user }}"
+    etype: user
+    permissions: rwX
+    default: true
+    recurse: true
+    state: present
+
+- name: Download copyparty SFX
+  tags: copyparty
+  get_url:
+    url: "https://github.com/9001/copyparty/releases/download/v{{ copyparty_conf.version }}/copyparty-sfx.py"
+    dest: /usr/local/bin/copyparty-sfx.py
+    checksum: "sha256:{{ copyparty_conf.sfx_sha256 }}"
+    mode: "0755"
+  notify: Restart copyparty
+
+- name: Configure copyparty
+  tags: config, copyparty
+  template:
+    src: copyparty.conf.j2
+    dest: /etc/copyparty.conf
+    mode: "0640"
+    owner: root
+    group: "{{ copyparty_conf.group }}"
+  notify: Restart copyparty
+
+- name: Install systemd service
+  tags: config, copyparty
+  template:
+    src: copyparty.service.j2
+    dest: /etc/systemd/system/copyparty.service
+    mode: "0644"
+    owner: root
+    group: root
+  notify:
+    - Reload systemd daemon
+    - Restart copyparty
+
+- name: Enable and start copyparty
+  tags: copyparty
+  systemd:
+    name: copyparty
+    enabled: true
+    state: started

@@ -1,0 +1,9 @@
+---
+- name: Reload systemd daemon
+  systemd:
+    daemon_reload: true
+
+- name: Restart copyparty
+  service:
+    name: copyparty
+    state: restarted

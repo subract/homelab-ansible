@@ -1,0 +1,27 @@
+# Default configuration. Hosts can override individual keys by defining a
+# `samba_settings` dict in host_vars; it is merged with these defaults in
+# tasks/main.yml (a host-level dict would otherwise replace this entirely).
+samba_defaults:
+  # Bind to the tailscale interface only; access is gated by Tailscale ACLs and
+  # encrypted by WireGuard, so no SMB encryption/signing is needed on top.
+  # The literal name "tailscale0" is resolved to the host's tailscale IPv4 at
+  # playbook runtime (tasks/main.yml). A bare interface name no longer works:
+  # kernel 6.12.114+ (Debian 6.12.116-1) stopped setting IFF_BROADCAST on
+  # point-to-point devices, and smbd refuses to add interfaces without it
+  # ("not adding non-broadcast interface"). Binding by IP/prefix sidesteps
+  # the check: the prefix must be one where the IP is neither the network nor
+  # broadcast address (/24, /29...), which makes smbd fabricate the interface.
+  interfaces: tailscale0
+  min_protocol: SMB2
+  log_level: 0
+  # Hosts define shares as a dict of share-name -> settings:
+  #   path: absolute path to share
+  #   valid_users: space-separated list of samba users allowed access
+  #   read_only: optional, default false
+  #   acl_user: optional unix user to grant rwX (recursive + default ACL) on path
+  #   vfs_objects: optional, default "catia fruit streams_xattr" (Apple client
+  #     compatibility: xattrs stored in streams, correct unicode name handling)
+  shares: {}
+  # Hosts define samba accounts as a dict of username -> password. Samba keeps
+  # its own password database, separate from UNIX passwords; vault these.
+  accounts: {}

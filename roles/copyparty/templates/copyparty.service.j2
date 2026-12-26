@@ -1,0 +1,46 @@
+# Based on https://github.com/9001/copyparty/blob/hovudstraum/contrib/systemd/copyparty.service
+# If thumbnails misbehave, try removing the hardening options below.
+
+[Unit]
+Description=copyparty file server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+SyslogIdentifier=copyparty
+Environment=PYTHONUNBUFFERED=x
+Environment=TZ={{ timezone }}
+ExecReload=/bin/kill -s USR1 $MAINPID
+PermissionsStartOnly=true
+
+User={{ copyparty_conf.user }}
+Group={{ copyparty_conf.group }}
+WorkingDirectory={{ copyparty_conf.home }}
+Environment=XDG_CONFIG_HOME={{ copyparty_conf.home }}/.config
+
+# allow copyparty to listen on low ports (like 80/443) if configured
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+
+# some quick hardening
+MemoryMax=50%
+MemorySwapMax=50%
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectProc=invisible
+RemoveIPC=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+
+# creates /var/log/copyparty and defines $LOGS_DIRECTORY for copyparty_conf.conf
+LogsDirectory=copyparty
+
+ExecStart=/usr/bin/python3 /usr/local/bin/copyparty-sfx.py -c /etc/copyparty_conf.conf
+
+[Install]
+WantedBy=multi-user.target

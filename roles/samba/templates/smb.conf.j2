@@ -1,0 +1,28 @@
+# Managed by ansible
+
+[global]
+   interfaces = {{ samba_conf.interfaces }}
+   bind interfaces only = yes
+   min protocol = {{ samba_conf.min_protocol }}
+   server role = standalone server
+   log file = /var/log/samba/log.%m
+   log level = {{ samba_conf.log_level }}
+
+   # Apple client compatibility: correct unicode name handling and xattrs
+   # stored in sidecar streams (also enabled per-share by default)
+   vfs objects = catia fruit streams_xattr
+   fruit:encoding = native
+   fruit:metadata = stream
+
+{% for name, share in samba_conf.shares.items() %}
+[{{ name }}]
+   path = {{ share.path }}
+   comment = {{ share.description | default(name) }}
+   valid users = {{ share.valid_users }}
+   read only = {{ share.read_only | default(false) | ternary('yes', 'no') }}
+   guest ok = no
+{% if share.vfs_objects is defined %}
+   vfs objects = {{ share.vfs_objects }}
+{% endif %}
+
+{% endfor %}

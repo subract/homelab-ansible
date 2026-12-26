@@ -1,0 +1,108 @@
+---
+- name: Merge samba config with role defaults
+  tags: config, samba
+  set_fact:
+    samba_conf: "{{ samba_defaults | combine(samba_settings | default({}), recursive=True) }}"
+
+- name: Resolve the tailscale interface to its IPv4 address
+  tags: config, samba
+  when: samba_conf.interfaces == "tailscale0"
+  block:
+    - name: Remember the interface name (used by the smbd systemd override)
+      set_fact:
+        samba_iface_name: "{{ samba_conf.interfaces }}"
+
+    - name: Look up the tailscale IPv4
+      command: tailscale ip -4
+      register: samba_ts_ip
+      changed_when: false
+
+    - name: Bind by address instead of interface name
+      # /24 keeps the address off the network/broadcast boundary so smbd adds
+      # the interface despite the missing IFF_BROADCAST flag; see defaults.
+      set_fact:
+        samba_conf: "{{ samba_conf | combine({'interfaces': (samba_ts_ip.stdout | trim) ~ '/24'}) }}"
+
+- name: Install samba
+  tags: pkg, samba
+  package:
+    name:
+      - samba
+      - acl # for ansible.posix.acl
+    state: present
+
+- name: Grant access to shared directories
+  tags: config, samba, acl
+  ansible.posix.acl:
+    path: "{{ item.value.path }}"
+    entity: "{{ item.value.acl_user }}"
+    etype: user
+    permissions: rwX
+    recurse: true
+    state: present
+  loop: "{{ samba_conf.shares | dict2items }}"
+  when: item.value.acl_user is defined
+
+- name: Grant access to future files in shared directories
+  tags: config, samba, acl
+  ansible.posix.acl:
+    path: "{{ item.value.path }}"
+    entity: "{{ item.value.acl_user }}"
+    etype: user
+    permissions: rwX
+    default: true
+    recurse: true
+    state: present
+  loop: "{{ samba_conf.shares | dict2items }}"
+  when: item.value.acl_user is defined
+
+- name: Set samba account passwords
+  tags: config, samba
+  shell: "set -o pipefail; printf '%s\\n%s\\n' '{{ item.value }}' '{{ item.value }}' | smbpasswd -s -a {{ item.key }} > /dev/null"
+  loop: "{{ samba_conf.accounts | dict2items }}"
+  no_log: true
+  changed_when: false
+
+- name: Configure samba
+  tags: config, samba
+  template:
+    src: smb.conf.j2
+    dest: /etc/samba/smb.conf
+    mode: "0644"
+    owner: root
+    group: root
+    validate: testparm -s %s
+  notify: Restart samba
+
+- name: Create samba systemd override directory
+  tags: config, samba
+  file:
+    path: /etc/systemd/system/smbd.service.d
+    state: directory
+    mode: "0755"
+    owner: root
+    group: root
+
+- name: Wait for tailscale interface before starting samba
+  tags: config, samba
+  template:
+    src: smbd-override.conf.j2
+    dest: /etc/systemd/system/smbd.service.d/override.conf
+    mode: "0644"
+    owner: root
+    group: root
+  notify: Reload systemd
+
+- name: Disable NetBIOS name server
+  tags: config, samba
+  systemd:
+    name: nmbd
+    enabled: false
+    state: stopped
+
+- name: Enable and start samba
+  tags: samba
+  systemd:
+    name: smbd
+    enabled: true
+    state: started
