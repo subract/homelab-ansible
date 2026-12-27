@@ -1,0 +1,48 @@
+networks:
+  web:
+  mqtt:
+
+services:
+  frigate:
+    container_name: frigate
+    image: ghcr.io/blakeblackshear/frigate:stable
+    restart: unless-stopped
+    stop_grace_period: 30s
+    privileged: true
+    shm_size: '256mb'
+
+    # Quicksync (hardware video decode)
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
+
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - "{{ app_root }}/frigate/config:/config"
+      # Recordings live outside /app so they don't hit the Backblaze backup
+      # (backblaze_include_dirs: /app) or the rpool sanoid snapshots
+      - "{{ data_root }}/frigate/media:/media/frigate"
+      - type: tmpfs
+        target: /tmp/cache
+        tmpfs:
+          size: 1000000000
+
+    env_file:
+      - frigate.env
+    environment:
+      TZ: {{ timezone }}
+
+    networks:
+      web:
+      mqtt:
+
+    labels:
+      traefik.enable: true
+      traefik.http.routers.cameras.rule: Host(`cameras.{{ primary_domain }}`)
+      traefik.http.routers.cameras.tls.certresolver: default
+      # 8971 = authenticated UI/API; 5000 is unauthenticated and must stay internal
+      traefik.http.services.cameras.loadbalancer.server.port: 8971
+      homepage.group: Apps
+      homepage.name: Cameras
+      homepage.icon: frigate.png
+      homepage.href: https://cameras.{{ primary_domain }}/
+      homepage.description: Frigate

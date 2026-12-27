@@ -89,7 +89,8 @@
     owner: root
     group: docker
   with_community.general.filetree: "{{ playbook_dir }}/templates/{{ inventory_hostname }}/app-config"
-  when: item.state == 'file'
+  # With app defined (single-app run), only deploy that app's subtree
+  when: item.state == 'file' and (app is undefined or item.path.startswith(app ~ '/'))
 
 - name: Copy static app configs
   tags: docker, compose, app-config
@@ -100,7 +101,7 @@
     owner: root
     group: docker
   with_community.general.filetree: "{{ playbook_dir }}/files/{{ inventory_hostname }}/app-config"
-  when: item.state == 'file'
+  when: item.state == 'file' and (app is undefined or item.path.startswith(app ~ '/'))
 
 - name: Check for compose .env
   tags: docker, compose, env

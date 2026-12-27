@@ -14,6 +14,16 @@ compose-app host app *flags: _check-ssh-key
   ansible-playbook main.yml --tags compose --limit {{host}} --extra-vars "app={{app}}" {{flags}}
 alias ca := compose-app
 
+# copy app-config for one app to the host and restart its container
+# container defaults to the app name; override when they differ (e.g. just ac immich cepheus immich_server)
+app-config app host=default-host container='' *flags: _check-ssh-key
+    #!/usr/bin/env bash
+    set -euo pipefail
+    ansible-playbook main.yml --tags app-config --limit {{host}} --extra-vars "app={{app}}" {{flags}}
+    echo "Restarting {{ if container == '' { app } else { container } }} on {{host}}..."
+    ssh {{host}} "docker restart {{ if container == '' { app } else { container } }}"
+alias ac := app-config
+
 # encrypt with ansible-vault
 enc *file:
   ansible-vault encrypt {{file}}
