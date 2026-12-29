@@ -1,2 +1,2 @@
-# Directory for Docker Compose files
-compose_dir: /opt/doc
+# stacks/ subrepo layout: one compose project per app at <dir>/<app>/compose.yaml
+stacks_dir: /opt/stacks

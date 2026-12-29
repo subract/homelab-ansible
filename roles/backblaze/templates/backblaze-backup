@@ -8,17 +8,27 @@ curl -fsS --retry 3 $url/start > /dev/null
 # Save error codes so we know whether any command failed
 error=0
 
-# Move to config directory
-cd ~/.config/backblaze;
+# Config dir; absolute so rclone's excludes.conf resolves regardless of cwd
+confdir=$HOME/.config/backblaze
+
+# Move to config directory. On failure, ping /fail so healthchecks.io reports
+# the run as failed immediately instead of waiting out the grace period.
+cd "$confdir" || { curl -fsS --retry 3 $url/fail > /dev/null; exit 1; }
 
 {% if 'docker' in group_names %}
-/usr/bin/docker compose $(find {{ compose_dir }} -maxdepth 1 -name "*.yml" | sed -e "s/^/-f /") stop
+# Stop every stack under {{ stacks_dir }} (one compose project per app dir;
+# a merged `-f a -f b` invocation would lump unrelated projects together)
+for d in {{ stacks_dir }}/*/ ; do
+  [ -f "$d/compose.yaml" ] || continue
+  echo "Stopping $d..."
+  (cd "$d" && /usr/bin/docker compose stop) || echo "WARNING: failed to stop $d"
+done
 {% endif %}
 
 for dir in {{ backblaze_include_dirs }}
 do
   echo Backing up $dir...
-  rclone sync --fast-list --transfers 32 --exclude-from excludes.conf --create-empty-src-dirs $dir b2-crypt:$dir
+  rclone sync --fast-list --transfers 32 --exclude-from "$confdir/excludes.conf" --create-empty-src-dirs $dir b2-crypt:$dir
   # Sets error to greater of current value and new value
   error=$(( $? > $error ? $? : $error))
 done
@@ -31,7 +41,11 @@ if [[ $error -ne 0 ]] ; then
 fi
 
 {% if 'docker' in group_names %}
-/usr/bin/docker compose $(find {{ compose_dir }} -maxdepth 1 -name "*.yml" | sed -e "s/^/-f /") start
+for d in {{ stacks_dir }}/*/ ; do
+  [ -f "$d/compose.yaml" ] || continue
+  echo "Starting $d..."
+  (cd "$d" && /usr/bin/docker compose start) || echo "WARNING: failed to start $d"
+done
 {% endif %}
 
 # Confirm the finish with healthchecks.io

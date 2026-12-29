@@ -1,8 +1,0 @@
-# web-static — generic static file server
-# Routing to this container is handled upstream by Pangolin,
-# so Caddy only needs to serve plain HTTP.
-:80 {
-	root * /srv
-	encode zstd gzip
-	file_server
-}

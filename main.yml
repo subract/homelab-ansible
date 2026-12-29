@@ -104,7 +104,7 @@
             nvidia:
               args: []
               path: nvidia-container-runtime
-    - docker
+  # compose/app deploys live in the stacks/ subrepo (see stacks/justfile)
 
 - name: the-pub
   hosts: the-pub

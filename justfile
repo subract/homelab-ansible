@@ -4,25 +4,8 @@ default-host := 'cepheus'
 run host=default-host *flags: _check-ssh-key
   ansible-playbook main.yml --limit {{host}} {{flags}}
 
-# run plays with #compose
-compose host=default-host *flags: _check-ssh-key
-  ansible-playbook main.yml --tags compose --limit {{host}} {{flags}}
-alias c := compose
-
-# update compose for a specific app
-compose-app host app *flags: _check-ssh-key
-  ansible-playbook main.yml --tags compose --limit {{host}} --extra-vars "app={{app}}" {{flags}}
-alias ca := compose-app
-
-# copy app-config for one app to the host and restart its container
-# container defaults to the app name; override when they differ (e.g. just ac immich cepheus immich_server)
-app-config app host=default-host container='' *flags: _check-ssh-key
-    #!/usr/bin/env bash
-    set -euo pipefail
-    ansible-playbook main.yml --tags app-config --limit {{host}} --extra-vars "app={{app}}" {{flags}}
-    echo "Restarting {{ if container == '' { app } else { container } }} on {{host}}..."
-    ssh {{host}} "docker restart {{ if container == '' { app } else { container } }}"
-alias ac := app-config
+# Compose deploys live in the stacks/ subrepo now (rsync + docker compose up,
+# no ansible): see stacks/justfile for `just u/sync/new/edit` etc.
 
 # encrypt with ansible-vault
 enc *file:
@@ -30,13 +13,6 @@ enc *file:
 # decrypt with ansible-vault
 dec *file:
   ansible-vault decrypt {{file}}
-
-# create a new compose application
-compose-new target_host app_name:
-    # Create empty <app_name>.yml file
-    touch templates/{{target_host}}/compose/{{app_name}}.yml
-    # Echo DNS rewrite line (you can redirect this to a config file later)
-    echo "rewrite={{app_name}}.example.com={{target_host}}.example.com"
 
 # upgrade Galaxy dependencies
 upgrade:
