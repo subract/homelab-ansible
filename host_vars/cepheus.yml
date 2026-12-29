@@ -25,6 +25,10 @@ remote_backup:
     - src: rpool
       dest: hdd/backups/cepheus/rpool
       raw: true
+      exclude:
+        # Frigate camera recordings: huge and constantly rewritten, not worth
+        # the backup bandwidth/storage. ($|/) also covers child datasets.
+        - '^rpool/data/frigate($|/)'
     # bpool is intentionally excluded. It only holds the boot environment
     # (kernels/initramfs/GRUB), which is trivially reproducible from Ubuntu
     # archives, and the pool is too small (~960M) to snapshot without

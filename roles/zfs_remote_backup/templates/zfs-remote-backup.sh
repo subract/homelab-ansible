@@ -45,7 +45,8 @@ if /usr/sbin/syncoid \
   --no-sync-snap \
   --no-privilege-elevation \
   --sshkey {{ remote_backup.ssh_key | default('/root/.ssh/id_ed25519') }} \
-{% if dataset.raw | default(false) %}  --sendoptions=w \
+{% for pattern in dataset.exclude | default([]) %}  --exclude-datasets='{{ pattern }}' \
+{% endfor %}{% if dataset.raw | default(false) %}  --sendoptions=w \
 {% endif %}  {{ dataset.src }} \
   {{ remote_backup.user }}@{{ remote_backup.host }}:{{ dataset.dest }}; then
   logger -t zfs-remote-backup "Backup completed for {{ dataset.src }}"
