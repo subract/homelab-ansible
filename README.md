@@ -7,7 +7,7 @@ Currently managing the following:
 	- [Automated backups](roles/backblaze/tasks/main.yml) to Backblaze B2 for disaster recovery
 	- ZFS-based full-disk encryption
 	- [Tailscale](https://tailscale.com/) for seamless remote access
-	- Docker [hosting the following](templates/cepheus)
+	- Docker hosting the following (compose stacks live in a separate repo)
 		- [Traefik](https://traefik.io/traefik/) - reverse proxy managing access to all web services
 			- Providing TLS termination and automated certificates with [Let's Encrypt](https://letsencrypt.org/)
 		- [Authelia](https://www.authelia.com/) - authentication and authorization server providing SSO
@@ -39,11 +39,11 @@ Currently managing the following:
 		- Game servers: [Minecraft](https://github.com/itzg/docker-minecraft-server), [Factorio](https://github.com/factoriotools/factorio-docker), and [Vintage Story](https://github.com/devidian/docker-vintagestory)
 		- [Newt](https://github.com/fosrl/newt) - tunnel client connecting to the Pangolin VPS
 
-- An auxiliary server hosting [local services](templates/larkhaven)
+- An auxiliary server hosting local services
 	- [Frigate](https://frigate.video/) - NVR with AI object detection for security cameras
 	- Plus mirrors of the core stack: Traefik, Authelia, Nextcloud, Paperless-ngx, Home Assistant, and Homepage
 
-- A cloud VPS exposing [public services](templates/web03) to the Internet
+- A cloud VPS exposing public services to the Internet
 	- [Pangolin](https://github.com/fosrl/pangolin) - identity-aware tunneling reverse proxy providing secure access to self-hosted services
 	- [ipinfo.tw](https://github.com/PeterDaveHello/ipinfo.tw) - simple IP check
 

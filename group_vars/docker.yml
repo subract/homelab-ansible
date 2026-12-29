@@ -1,2 +1,2 @@
-# stacks/ subrepo layout: one compose project per app at <dir>/<app>/compose.yaml
+# stacks/ layout (separate repo): one compose project per app at <dir>/<app>/compose.yaml
 stacks_dir: /opt/stacks

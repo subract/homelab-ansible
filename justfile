@@ -4,7 +4,7 @@ default-host := 'cepheus'
 run host=default-host *flags: _check-ssh-key
   ansible-playbook main.yml --limit {{host}} {{flags}}
 
-# Compose deploys live in the stacks/ subrepo now (rsync + docker compose up,
+# Compose deploys live in the stacks/ repo now (rsync + docker compose up,
 # no ansible): see stacks/justfile for `just u/sync/new/edit` etc.
 
 # encrypt with ansible-vault

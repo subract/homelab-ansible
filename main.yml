@@ -104,7 +104,7 @@
             nvidia:
               args: []
               path: nvidia-container-runtime
-  # compose/app deploys live in the stacks/ subrepo (see stacks/justfile)
+  # compose/app deploys live in the stacks/ repo (see stacks/justfile)
 
 - name: the-pub
   hosts: the-pub
